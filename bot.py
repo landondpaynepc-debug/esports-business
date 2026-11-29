@@ -1,4 +1,4 @@
-"""Royal Services. Run one instance with `python bot.py`."""
+"""Esports Business. Run one instance with `python bot.py`."""
 import asyncio
 import copy
 import json
@@ -279,6 +279,9 @@ class EsportsBot(discord.Client):
                         view = verification_panel(self) if name.startswith('verification:') else panel(self, name)
                         await message.edit(view=view, attachments=[])
                         self.store.execute('INSERT OR REPLACE INTO panels VALUES(?,?)', (name, message.id))
+                    elif message is None and name == 'marketplace':
+                        message = await channel.send(view=panel(self, name))
+                        self.store.execute('INSERT OR REPLACE INTO panels VALUES(?,?)', (name, message.id))
                 except (discord.DiscordException, ValueError):
                     log.exception('Could not refresh panel %s; use /setup or /verification-setup to retry.', name)
 
@@ -457,7 +460,7 @@ class EsportsBot(discord.Client):
                 await respond(interaction, 'Configured dashboard and ticket panels are ready. Careers is disabled. '
                               'Staff access is controlled by staff_role_ids in config.json; empty lists mean administrators only.')
 
-        @self.tree.command(name='showcase', description='Show everyone how to use Royal Services.')
+        @self.tree.command(name='showcase', description='Show everyone how to use Esports Business.')
         async def showcase(interaction: discord.Interaction):
             channels = self.config['channels']
             kinds = ', '.join(ticket['label'] for ticket in self.config['tickets'].values())

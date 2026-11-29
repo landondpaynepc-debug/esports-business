@@ -1,4 +1,4 @@
-export const defaultBanner = 'https://raw.githubusercontent.com/landondpaynepc-debug/esports-business/main/assets/hub-banner.gif';
+export const defaultBanner = 'https://raw.githubusercontent.com/landondpaynepc-debug/esports-business/main/assets/esports-business-banner.png';
 export async function bannerUrl() {
   try {
     const response = await fetch('https://raw.githubusercontent.com/landondpaynepc-debug/esports-business/main/branding.json',

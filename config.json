@@ -1,10 +1,10 @@
 {
-  "name": "Royal Services",
+  "name": "Esports Business",
   "guild_id": "1254579248237379604",
   "join_role_id": "1564325606907453532",
   "welcome": {
     "channel_id": "1564325669264167059",
-    "icon": "<:icon:1569075326540185700>"
+    "icon": "<:IMG_3891:1576417610185179286>"
   },
   "verification": {
     "channel_id": "1564362674991534090",
@@ -13,7 +13,7 @@
   },
   "channels": {
     "dashboard": "1564325646761467956",
-    "marketplace": null,
+    "marketplace": "1570134880333991946",
     "support": "1564325660313391316",
     "transcripts": "1565667801908387853"
   },
