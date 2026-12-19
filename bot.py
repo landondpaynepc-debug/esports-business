@@ -142,6 +142,74 @@ class EsportsBot(discord.Client):
         register_announcements(self)
         self.register_commands()
 
+    async def on_message(self, message):
+        if message.author.bot or not message.guild or message.guild.id not in (
+                int(self.config['guild_id']), 1580430209990004758):
+            return
+        if not message.content.startswith('.'):
+            return
+        name, _, argument = message.content[1:].partition(' ')
+        name = name.lower()
+        aliases = {'verify': 'verification', 'verification-setup': 'verification',
+                   'welcome-preview': 'welcome', 'support': 'ticketpanel',
+                   'cmds': 'help', 'commands': 'help', 'guidelines': 'rules'}
+        name = aliases.get(name, name)
+        panels = {'dashboard': 'dashboard', 'marketplace': 'marketplace',
+                  'ticketpanel': 'support', 'rules': 'rules'}
+        if name not in (*panels, 'verification', 'welcome', 'setup', 'help', 'showcase', 'claim', 'close'):
+            return
+        with suppress(discord.HTTPException):
+            await message.delete()
+        try:
+            if name in (*panels, 'verification', 'welcome', 'setup') and not message.author.guild_permissions.administrator:
+                await message.channel.send('Administrator permission is required.', delete_after=10)
+                return
+            if name in panels:
+                await message.channel.send(view=panel(self, panels[name]))
+            elif name == 'verification':
+                await message.channel.send(view=verification_panel(self))
+            elif name == 'welcome':
+                await message.channel.send(view=welcome_panel(message.author, self.config,
+                    choose_greeting(), message.guild.member_count))
+            elif name == 'setup':
+                for kind in ('dashboard', 'marketplace', 'support', 'rules'):
+                    await message.channel.send(view=panel(self, kind))
+                await message.channel.send(view=verification_panel(self))
+            elif name in ('help', 'showcase'):
+                await message.channel.send(
+                    '**Evoke commands**\\n'
+                    'Panels (administrators): `.dashboard`, `.marketplace`, `.ticketpanel`, '
+                    '`.rules`, `.verify`, `.welcome`, `.setup`\\n'
+                    'Information: `.help`, `.cmds`, `.commands`, `.showcase`\\n'
+                    'Tickets: `.claim`, `.close [reason]`')
+            else:
+                if message.guild.id != int(self.config['guild_id']):
+                    await message.channel.send('Ticket storage and categories are not configured for this server.')
+                    return
+                class Response:
+                    done = False
+                    def is_done(self):
+                        return self.done
+                    async def defer(self, **kwargs):
+                        self.done = True
+                    async def send_message(self, *args, **kwargs):
+                        self.done = True
+                        kwargs.pop('ephemeral', None)
+                        return await message.channel.send(*args, **kwargs)
+                response = Response()
+                from types import SimpleNamespace
+                interaction = SimpleNamespace(guild=message.guild, guild_id=message.guild.id,
+                    user=message.author, channel=message.channel, channel_id=message.channel.id,
+                    response=response, followup=SimpleNamespace(send=response.send_message))
+                if name == 'claim':
+                    await self.claim_ticket(interaction)
+                else:
+                    await self.close_ticket(interaction, argument.strip() or 'Closed by command')
+        except Exception:
+            log.exception('Prefix command failed: %s', name)
+            with suppress(discord.HTTPException):
+                await message.channel.send('Command failed. Check the bot logs.')
+
     def lock(self, key):
         return self.locks.setdefault(key, asyncio.Lock())
 
